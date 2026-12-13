@@ -23,7 +23,7 @@ dependencies = [
   "ruleatlas-claims>=0.1.1",
   "ruleatlas-persistence>=0.1.1",
   "sqlalchemy>=2.1.10",
-  "pydantic>=2.14.2",
+  "pydantic>=2.14.4",
 ]
 
 [project.optional-dependencies]
