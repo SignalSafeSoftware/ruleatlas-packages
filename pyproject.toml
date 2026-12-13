@@ -21,5 +21,6 @@ members = [
 [dependency-groups]
 dev = [
   "coverage==7.16.2",
+  "docutils>=0.23.1",
   "import-linter>=2.15,<3",
 ]

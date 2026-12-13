@@ -9,6 +9,9 @@ on:
     branches: ["**"]
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -58,7 +61,7 @@ jobs:
         working-directory: ${{ matrix.package }}
         run: uv build --out-dir "$PWD/dist"
 
-  import-linter:
+  tooling:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -90,13 +93,48 @@ jobs:
           path: coverage-reports/scripts.xml
           if-no-files-found: error
 
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.12"
+      - name: Audit every locked registry dependency
+        run: |
+          python - <<'PYTHON'
+          import os
+          from pathlib import Path
+          import tomllib
+
+          lock = tomllib.loads(Path("uv.lock").read_text())
+          requirements = Path(os.environ["RUNNER_TEMP"]) / "ruleatlas-audit.txt"
+          lines = []
+          for package in lock["package"]:
+              if "registry" not in package["source"]:
+                  continue
+              distributions = [package.get("sdist"), *package.get("wheels", [])]
+              hashes = sorted({item["hash"] for item in distributions if item})
+              if not hashes:
+                  raise ValueError(f"Missing locked hashes for {package['name']}")
+              lines.append(f"{package['name']}=={package['version']}" + "".join(f" --hash={value}" for value in hashes))
+          requirements.write_text("\n".join(lines) + "\n")
+          PYTHON
+          uv tool run --no-build --from pip-audit==2.10.1 pip-audit --strict --require-hashes --no-deps --disable-pip --progress-spinner off -r "$RUNNER_TEMP/ruleatlas-audit.txt"
+
   sonar:
-    needs: [python, import-linter]
-    if: github.repository == 'SignalSafeSoftware/ruleatlas-packages' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    needs: [python, tooling, dependency-audit]
+    if: ${{ !cancelled() && github.repository == 'SignalSafeSoftware/ruleatlas-packages' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
+      - name: Require package, tooling and dependency checks
+        if: needs.python.result != 'success' || needs.tooling.result != 'success' || needs.dependency-audit.result != 'success'
+        run: |
+          echo "::error::Package, tooling and complete dependency checks must succeed."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
@@ -110,3 +148,16 @@ jobs:
           args: -Dsonar.qualitygate.wait=true
         env:
           SONAR_TOKEN: ${{ secrets.PACKAGES_SONAR_TOKEN }}
+
+  import-linter:
+    needs: [python, tooling, dependency-audit, sonar]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require package verification and the trusted-ref quality gate
+        if: needs.python.result != 'success' || needs.tooling.result != 'success' || needs.dependency-audit.result != 'success' || ((github.repository == 'SignalSafeSoftware/ruleatlas-packages' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && needs.sonar.result != 'success')
+        run: |
+          echo "::error::Package checks, tooling, complete dependency audit and trusted-ref Sonar gate must succeed."
+          exit 1
+      - name: Confirm package verification
+        run: echo "All applicable package, tooling, dependency and Sonar checks passed."

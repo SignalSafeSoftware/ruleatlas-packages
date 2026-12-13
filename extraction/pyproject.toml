@@ -22,8 +22,8 @@ dependencies = [
   "ruleatlas-contracts>=0.1.1",
   "ruleatlas-discovery>=0.1.2",
   "ruleatlas-persistence>=0.1.1",
-  "sqlalchemy>=2.1.6",
-  "pydantic>=2.14.1",
+  "sqlalchemy>=2.1.10",
+  "pydantic>=2.14.2",
   "gherkin-official>=42.0.1",
 ]
 

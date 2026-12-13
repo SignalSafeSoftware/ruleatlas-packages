@@ -12,7 +12,7 @@ Invariants (from the project rules): AI extraction creates candidate claims, not
 MCP is optional and must not be required for core scanning. This package must be safely omittable — the
 scan/extraction path degrades rather than fails when AI is unavailable.
 
-Boundary: depends on ``ruleatlas-contracts`` and ``ruleatlas-claims`` (+ ``httpx``). Persistence and route
+Boundary: depends on ``ruleatlas-contracts`` and ``ruleatlas-claims``. Persistence and route
 wiring stay in ``apps/api``.
 
 Status: SCAFFOLD. See ``README.md`` and ``docs/architecture/package-decomposition.md``.
