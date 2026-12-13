@@ -72,10 +72,10 @@ direction.
 
 ```
 ruleatlas-contracts ─┐
-ruleatlas-claims ────┴─▶ ruleatlas-ai  (+ httpx) ─▶ consumed by apps/api
+ruleatlas-claims ────┴─▶ ruleatlas-ai ─▶ consumed by apps/api
 ```
 
-**Boundary rule:** imports `ruleatlas-contracts`, `ruleatlas-claims`, and `httpx`. The **secret store** and
+**Boundary rule:** imports `ruleatlas-contracts` and `ruleatlas-claims`. The **secret store** and
 DB persistence are injected by `apps/api` (this package defines interfaces, the app supplies SSM/vault).
 
 ## Target contents (migration map)
