@@ -21,7 +21,7 @@ classifiers = [
 dependencies = [
   "ruleatlas-contracts>=0.1.1",
   "sqlalchemy>=2.1.10",
-  "zstandard>=0.25.0,<0.26.0",
+  "zstandard>=0.26.0,<0.27.0",
   # 0.2.0: RepositoryFactory.repository returns BaseRepositoryProtocol[T, RepositoryFactory]
   # (factory is required on the protocol; ServiceRepository provides .factory/.maybe_factory/.has_factory).
   "sqlphilosophy>=0.3.4,<0.4.0",
