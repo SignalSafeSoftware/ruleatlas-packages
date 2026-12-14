@@ -22,5 +22,5 @@ members = [
 dev = [
   "coverage==7.18.0",
   "docutils>=0.23.1",
-  "import-linter>=2.15,<3",
+  "import-linter>=2.17,<3",
 ]
